@@ -23,6 +23,7 @@ from freight_rail_pipeline.sources.bts_transborder import (
     BTSTransBorderSource,
     select_monthly_dot_files,
 )
+from freight_rail_pipeline.sources.eia_diesel import EIA_PAGE_SIZE, EIADieselSource
 from freight_rail_pipeline.sources.eurostat_rail import DATASET_ID, EurostatRailSource
 from freight_rail_pipeline.sources.fmc_containerized import FMCContainerizedSource
 from freight_rail_pipeline.sources.fmcsa_carrier_census import (
@@ -744,11 +745,13 @@ class TestFREDSource:
     def source(self, config: PipelineConfig) -> FREDSource:
         return FREDSource(config)
 
-    def test_validate_warns_without_key(self, source: FREDSource) -> None:
+    def test_validate_warns_without_key(self) -> None:
+        source = FREDSource(PipelineConfig(fred_api_key=""))
         warnings = source.validate()
         assert any("FRED_API_KEY" in w for w in warnings)
 
-    def test_fetch_skips_without_key(self, source: FREDSource) -> None:
+    def test_fetch_skips_without_key(self) -> None:
+        source = FREDSource(PipelineConfig(fred_api_key=""))
         result = source.fetch()
         assert result.success is True
         assert result.records == []
@@ -804,6 +807,181 @@ def _build_waybill_line(**fields: str) -> bytes:
             raise ValueError(f"value for {name} longer than field width {width}")
         buf[start:end] = encoded + b" " * (width - len(encoded))
     return bytes(buf)
+
+
+class TestEIADieselSource:
+    @pytest.fixture
+    def config(self) -> PipelineConfig:
+        return PipelineConfig(output_dir="tests/_test_output", log_dir="tests/_test_output/logs")
+
+    @pytest.fixture
+    def source(self, config: PipelineConfig) -> EIADieselSource:
+        return EIADieselSource(config)
+
+    def test_validate_warns_without_key(self) -> None:
+        source = EIADieselSource(PipelineConfig(eia_api_key=""))
+        warnings = source.validate()
+        assert any("EIA_API_KEY" in w for w in warnings)
+
+    def test_fetch_skips_without_key(self) -> None:
+        source = EIADieselSource(PipelineConfig(eia_api_key=""))
+        result = source.fetch()
+        assert result.success is True
+        assert result.records == []
+        assert result.metadata.get("skipped") is not None
+
+    @responses.activate
+    def test_fetch_retail_and_spot(self) -> None:
+        config = PipelineConfig(
+            output_dir="tests/_test_output",
+            log_dir="tests/_test_output/logs",
+            eia_api_key="test-key",
+        )
+        source = EIADieselSource(config)
+
+        # One retail (weekly, PADD) page, one spot (daily) page.
+        responses.add(
+            responses.GET,
+            "https://api.eia.gov/v2/petroleum/pri/gnd/data/",
+            match_querystring=False,
+            json={
+                "response": {
+                    "total": 2,
+                    "data": [
+                        {
+                            "period": "2026-09-14",
+                            "duoarea": "NUS",
+                            "area-name": "U.S.",
+                            "product": "EPD2D",
+                            "process": "PTE",
+                            "series": "EMD_EPD2D_PTE_NUS_DPG",
+                            "value": "5.599",
+                            "units": "$/GAL",
+                        },
+                        {
+                            "period": "2026-09-14",
+                            "duoarea": "R10",
+                            "product": "EPD2D",
+                            "process": "PTE",
+                            "series": "EMD_EPD2D_PTE_R10_DPG",
+                            "value": "5.611",
+                            "units": "$/GAL",
+                        },
+                    ],
+                }
+            },
+            status=200,
+        )
+        responses.add(
+            responses.GET,
+            "https://api.eia.gov/v2/petroleum/pri/spt/data/",
+            match_querystring=False,
+            json={
+                "response": {
+                    "total": 1,
+                    "data": [
+                        {
+                            "period": "2026-09-15",
+                            "duoarea": "RGC",
+                            "product": "EPD2DXL0",
+                            "process": "PF4",
+                            "series": "EER_EPD2DXL0_PF4_RGC_DPG",
+                            "value": "2.25",
+                            "units": "$/GAL",
+                        }
+                    ],
+                }
+            },
+            status=200,
+        )
+
+        result = source.fetch()
+        assert result.success is True
+        assert result.record_count == 3
+
+        by_indicator = {r.indicator: r for r in result.records}
+        assert "EIA Retail No 2 Diesel Price (weekly)" in by_indicator
+        assert "EIA Spot ULSD Diesel Price (daily)" in by_indicator
+
+        retail_nus = next(r for r in result.records if r.measure1 == "U.S. National Average")
+        assert retail_nus.value == 5.599
+        assert retail_nus.units == "$/GAL"
+        assert retail_nus.snapshot_date == date(2026, 9, 14)
+        assert retail_nus.underlying_source == "EIA"
+
+        retail_padd1 = next(r for r in result.records if r.measure1 == "East Coast (PADD 1)")
+        assert retail_padd1.value == 5.611
+
+        spot_gc = next(
+            r for r in result.records if "Ultra-Low Sulfur Diesel, Gulf Coast" in r.measure1
+        )
+        assert spot_gc.value == 2.25
+        assert spot_gc.snapshot_date == date(2026, 9, 15)
+
+    @responses.activate
+    def test_paginates_beyond_page_size(self) -> None:
+        page = [
+            {
+                "period": f"2026-01-{i:02d}",
+                "duoarea": "NUS",
+                "product": "EPD2D",
+                "process": "PTE",
+                "series": "EMD_EPD2D_PTE_NUS_DPG",
+                "value": "5.5",
+                "units": "$/GAL",
+            }
+            for i in range(1, 10)
+        ]
+        config = PipelineConfig(
+            output_dir="tests/_test_output",
+            log_dir="tests/_test_output/logs",
+            eia_api_key="test-key",
+        )
+        source = EIADieselSource(config)
+
+        # Monkeypatch the page size down so a single "page" returns fewer rows
+        # than the requested page, but keep pagination logic exercised: first
+        # page returns a full page, second returns a partial page.
+        eia_page_size_orig = EIA_PAGE_SIZE
+        import freight_rail_pipeline.sources.eia_diesel as eia_mod
+
+        eia_mod.EIA_PAGE_SIZE = 5
+
+        def one_page(data: list[dict]) -> None:
+            responses.add(
+                responses.GET,
+                "https://api.eia.gov/v2/petroleum/pri/spt/data/",
+                match_querystring=False,
+                json={"response": {"total": len(data), "data": data}},
+                status=200,
+            )
+
+        # First page (offset 0) returns 5 rows; second page returns the rest.
+        try:
+            one_page(page[:5])
+            # responses matches the next request in FIFO order regardless of
+            # offset, so the second registered response is served for offset 5.
+            responses.add(
+                responses.GET,
+                "https://api.eia.gov/v2/petroleum/pri/spt/data/",
+                match_querystring=False,
+                json={"response": {"total": 9, "data": page[5:]}},
+                status=200,
+            )
+            responses.add(
+                responses.GET,
+                "https://api.eia.gov/v2/petroleum/pri/gnd/data/",
+                match_querystring=False,
+                json={"response": {"total": 0, "data": []}},
+                status=200,
+            )
+            result = source.fetch()
+        finally:
+            eia_mod.EIA_PAGE_SIZE = eia_page_size_orig
+
+        assert result.success is True
+        assert result.record_count == 9
+        assert len({r.snapshot_date for r in result.records}) == 9
 
 
 class TestSTBWaybillSource:

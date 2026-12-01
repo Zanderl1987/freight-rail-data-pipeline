@@ -64,6 +64,7 @@ class FreightPipeline:
             "fmcsa": src.FMCSACarrierCensusSource(self.config),
             "eurostat": src.EurostatRailSource(self.config),
             "fred": src.FREDSource(self.config),
+            "eia_diesel": src.EIADieselSource(self.config),
             "stb_waybill": src.STBWaybillSource(self.config),
             "transborder": src.BTSTransBorderSource(self.config),
             "aar_weekly": src.AARWeeklyTrafficSource(self.config),

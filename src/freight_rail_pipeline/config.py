@@ -78,6 +78,8 @@ class PipelineConfig:
         }
     )
 
+    eia_api_key: str = os.getenv("EIA_API_KEY", "")
+
     @classmethod
     def from_env(cls) -> PipelineConfig:
         return cls(
