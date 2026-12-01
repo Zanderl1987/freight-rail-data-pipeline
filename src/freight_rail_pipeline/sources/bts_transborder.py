@@ -166,9 +166,7 @@ class BTSTransBorderSource(BaseSource):
 
     def _list_zip_links(self) -> list[tuple[int, int, str]]:
         _pace()
-        resp = requests.get(
-            RAW_DATA_PAGE, timeout=self.config.request_timeout_seconds, headers=_UA
-        )
+        resp = requests.get(RAW_DATA_PAGE, timeout=self.config.request_timeout_seconds, headers=_UA)
         resp.raise_for_status()
         links: list[tuple[int, int, str]] = []
         for href in ZIP_RE.findall(resp.text):
@@ -244,9 +242,7 @@ class BTSTransBorderSource(BaseSource):
                 records.extend(self._parse_csv_member(name, text))
         return records
 
-    def _parse_csv_member(
-        self, name: str, text: io.TextIOBase
-    ) -> list[TransBorderFreight]:
+    def _parse_csv_member(self, name: str, text: io.TextIOBase) -> list[TransBorderFreight]:
         """Parse one TransBorder CSV (dot1/dot2/dot3) into normalized records.
 
         Shared by the live monthly fetch (an in-memory zip member) and the
@@ -259,9 +255,7 @@ class BTSTransBorderSource(BaseSource):
         file_tag = base.split("_", 1)[0]
         records: list[TransBorderFreight] = []
         for row in csv.DictReader(text):
-            record = self._normalizer.normalize_transborder_freight(
-                dict(row), source_file=file_tag
-            )
+            record = self._normalizer.normalize_transborder_freight(dict(row), source_file=file_tag)
             if record is not None:
                 records.append(record)
         return records

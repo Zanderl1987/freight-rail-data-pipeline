@@ -471,8 +471,7 @@ class DataNormalizer:
                 accounting_period = period
 
             interchanges = [
-                str(raw.get(f"interchange_state_{i}") or "").strip()
-                for i in range(1, 10)
+                str(raw.get(f"interchange_state_{i}") or "").strip() for i in range(1, 10)
             ]
             interchange_states = ",".join(s for s in interchanges if s) or None
 
@@ -482,37 +481,27 @@ class DataNormalizer:
                 carloads=carloads,
                 car_ownership=str(raw.get("car_ownership") or "").strip() or None,
                 aar_equipment_type=str(raw.get("aar_equipment_type") or "").strip() or None,
-                aar_mechanical_designation=str(
-                    raw.get("aar_mechanical_designation") or ""
-                ).strip()
+                aar_mechanical_designation=str(raw.get("aar_mechanical_designation") or "").strip()
                 or None,
                 stb_car_type=str(raw.get("stb_car_type") or "").strip() or None,
-                tofc_cofc_service_code=str(raw.get("tofc_cofc_service_code") or "").strip()
-                or None,
+                tofc_cofc_service_code=str(raw.get("tofc_cofc_service_code") or "").strip() or None,
                 tofc_cofc_units=DataNormalizer._safe_int(raw.get("tofc_cofc_units")),
                 tcu_ownership=str(raw.get("tcu_ownership") or "").strip() or None,
                 tcu_type=str(raw.get("tcu_type") or "").strip() or None,
-                hazardous_boxcar_flag=str(raw.get("hazardous_boxcar_flag") or "").strip()
-                or None,
+                hazardous_boxcar_flag=str(raw.get("hazardous_boxcar_flag") or "").strip() or None,
                 stcc=stcc.strip(),
                 billed_tons=DataNormalizer._safe_float(raw.get("billed_tons")),
                 actual_tons=DataNormalizer._safe_float(raw.get("actual_tons")),
                 freight_revenue=DataNormalizer._safe_float(raw.get("freight_revenue")),
                 transit_charges=DataNormalizer._safe_float(raw.get("transit_charges")),
-                miscellaneous_charges=DataNormalizer._safe_float(
-                    raw.get("miscellaneous_charges")
-                ),
-                inter_intra_state_code=str(raw.get("inter_intra_state_code") or "").strip()
-                or None,
+                miscellaneous_charges=DataNormalizer._safe_float(raw.get("miscellaneous_charges")),
+                inter_intra_state_code=str(raw.get("inter_intra_state_code") or "").strip() or None,
                 type_of_move=str(raw.get("type_of_move") or "").strip() or None,
                 all_rail_intermodal_code=str(raw.get("all_rail_intermodal_code") or "").strip()
                 or None,
-                type_of_move_via_water=str(raw.get("type_of_move_via_water") or "").strip()
-                or None,
+                type_of_move_via_water=str(raw.get("type_of_move_via_water") or "").strip() or None,
                 transit_code=str(raw.get("transit_code") or "").strip() or None,
-                substituted_truck_for_rail=str(
-                    raw.get("substituted_truck_for_rail") or ""
-                ).strip()
+                substituted_truck_for_rail=str(raw.get("substituted_truck_for_rail") or "").strip()
                 or None,
                 rebill_code=str(raw.get("rebill_code") or "").strip() or None,
                 estimated_shortline_miles=DataNormalizer._safe_int(
@@ -544,15 +533,11 @@ class DataNormalizer:
                 outside_length=DataNormalizer._safe_int(raw.get("outside_length")),
                 outside_width=DataNormalizer._safe_int(raw.get("outside_width")),
                 outside_height=DataNormalizer._safe_int(raw.get("outside_height")),
-                extreme_outside_height=DataNormalizer._safe_int(
-                    raw.get("extreme_outside_height")
-                ),
+                extreme_outside_height=DataNormalizer._safe_int(raw.get("extreme_outside_height")),
                 wheel_bearings_type=str(raw.get("wheel_bearings_type") or "").strip() or None,
                 num_axles=DataNormalizer._safe_int(raw.get("num_axles")),
                 draft_gear=str(raw.get("draft_gear") or "").strip() or None,
-                num_articulated_units=DataNormalizer._safe_int(
-                    raw.get("num_articulated_units")
-                ),
+                num_articulated_units=DataNormalizer._safe_int(raw.get("num_articulated_units")),
                 aar_error_codes=str(raw.get("aar_error_codes") or "").strip() or None,
                 routing_error_flag=str(raw.get("routing_error_flag") or "").strip() or None,
                 expanded_carloads=DataNormalizer._safe_int(raw.get("expanded_carloads")),
@@ -793,9 +778,7 @@ class DataNormalizer:
     }
 
     @staticmethod
-    def normalize_fmc_container(
-        raw: dict[str, Any], entity_type: str
-    ) -> FMCContainerStats | None:
+    def normalize_fmc_container(raw: dict[str, Any], entity_type: str) -> FMCContainerStats | None:
         """Normalize one data row from an FMC Containerized Freight Statistics
         XLSX ('US Ports' or 'Ocean Carriers' sheet). `entity_type` is 'port' or
         'carrier' matching the sheet. TEU cells arrive as ints or blanks;

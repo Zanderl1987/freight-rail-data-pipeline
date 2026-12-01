@@ -33,7 +33,7 @@ REQUEST_INTERVAL = 0.25
 
 # Weekly retail no 2 diesel (on-highway) pump price by region.
 RETAIL_PRODUCT = "EPD2D"  # No 2 Diesel
-RETAIL_PROCESS = "PTE"    # Retail Sales
+RETAIL_PROCESS = "PTE"  # Retail Sales
 RETAIL_DUOAREAS: dict[str, str] = {
     "NUS": "U.S. National Average",
     "R10": "East Coast (PADD 1)",

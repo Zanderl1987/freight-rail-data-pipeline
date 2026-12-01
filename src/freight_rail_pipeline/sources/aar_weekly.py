@@ -211,9 +211,7 @@ class AARWeeklyTrafficSource(BaseSource):
         return self._latest_release_url_from_archive()
 
     def _latest_release_url_from_archive(self) -> str | None:
-        resp = requests.get(
-            ARCHIVE_URL, timeout=self.config.request_timeout_seconds, headers=_UA
-        )
+        resp = requests.get(ARCHIVE_URL, timeout=self.config.request_timeout_seconds, headers=_UA)
         resp.raise_for_status()
         matches: list[str] = re.findall(
             r'href="(https://[^"]*aar-reports-weekly-rail-traffic[^"]*/)"',
@@ -230,9 +228,7 @@ class AARWeeklyTrafficSource(BaseSource):
         retry=retry_if_exception(_is_retryable_aar),
     )
     def _release_pdf_url(self, release_url: str) -> str | None:
-        resp = requests.get(
-            release_url, timeout=self.config.request_timeout_seconds, headers=_UA
-        )
+        resp = requests.get(release_url, timeout=self.config.request_timeout_seconds, headers=_UA)
         resp.raise_for_status()
         # The release page embeds the PDF as a bare URL (sometimes with
         # utm_* query params), not inside an href attribute.

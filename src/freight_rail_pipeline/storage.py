@@ -467,9 +467,7 @@ class StorageWriter:
         # 168 month partitions from the DBF backfill, each re-serializing the
         # full JSON raw_record column: an uncompressed CSV twin per month
         # roughly doubles the store for no query benefit (cf. write_waybills).
-        return self._write_table(
-            "transborder_legacy_1993_2006", batch.records, dt, write_csv=False
-        )
+        return self._write_table("transborder_legacy_1993_2006", batch.records, dt, write_csv=False)
 
     def write_aar_weekly(
         self,

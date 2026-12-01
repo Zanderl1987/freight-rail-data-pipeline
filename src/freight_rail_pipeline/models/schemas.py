@@ -410,9 +410,7 @@ class TransBorderLegacy(BaseModel):
     direction: str = Field(..., description="'export' or 'import'")
     partner: str = Field(..., description="Trading partner: MX or CA")
     emphasis: str = Field(..., description="'commodity' or 'geography'")
-    source_table: str = Field(
-        ..., description="DBF table family id, e.g. 'd3a', 'd09', 'av1'"
-    )
+    source_table: str = Field(..., description="DBF table family id, e.g. 'd3a', 'd09', 'av1'")
     source_file: str = Field(..., description="Original DBF basename, e.g. 'D3AJUL94.DBF'")
     statmoyr: str = Field(..., description="Raw period code, e.g. '0493' or '200601'")
     disagg_mode: int | None = Field(default=None, description="Raw DISAGMOT code")
@@ -442,9 +440,7 @@ class TransBorderLegacy(BaseModel):
     usregion: str | None = Field(default=None, description="USREGION (1993/early-1994)")
     distgroup: str | None = Field(default=None, description="DISTGROUP (1993/early-1994)")
     revision: bool = Field(default=False, description="r* file supersedes D* for same month")
-    supplement: bool = Field(
-        default=False, description="X* file adds previously unreported rows"
-    )
+    supplement: bool = Field(default=False, description="X* file adds previously unreported rows")
     raw_record: dict[str, Any] | None = Field(default=None)
     ingested_at: datetime = Field(default_factory=_utcnow)
 
@@ -505,8 +501,7 @@ class GrainTransportObservation(BaseModel):
     metric: str = Field(
         ...,
         description=(
-            "Normalized measure, e.g. barge_rate_per_ton, ocean_vessel_rate, "
-            "grain_inspected"
+            "Normalized measure, e.g. barge_rate_per_ton, ocean_vessel_rate, grain_inspected"
         ),
     )
     location: str | None = Field(

@@ -206,8 +206,7 @@ class STBWaybillSource(BaseSource):
                 # .asc subsample files (parse them all -- they are distinct
                 # draws, not copies).
                 data_names = [
-                    n for n in zf.namelist()
-                    if n.lower().endswith((".txt", ".dat", ".asc"))
+                    n for n in zf.namelist() if n.lower().endswith((".txt", ".dat", ".asc"))
                 ]
                 if not data_names:
                     raise ValueError(
@@ -238,7 +237,5 @@ class STBWaybillSource(BaseSource):
         return f"{self.base_url}/PublicUseWaybillSample{year}.zip"
 
     def _waybill_year_written(self, year: int) -> bool:
-        partition = (
-            self.config.output_dir / "freight" / "waybill_shipments" / f"year={year}"
-        )
+        partition = self.config.output_dir / "freight" / "waybill_shipments" / f"year={year}"
         return partition.is_dir()
