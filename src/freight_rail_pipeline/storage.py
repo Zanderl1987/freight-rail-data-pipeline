@@ -593,7 +593,7 @@ class StorageWriter:
 
             # Write Parquet
             pa_table = pa.Table.from_pandas(df, schema=schema, preserve_index=False)
-            pq.write_table(pa_table, file_path, compression="zstd")  # type: ignore[no-untyped-call]
+            pq.write_table(pa_table, file_path, compression="zstd")  # type: ignore[no-untyped-call, unused-ignore]
             log.info("Wrote %d records to %s", len(day_records), file_path)
             self.written_paths.append(str(file_path))
 
