@@ -7,8 +7,12 @@ data/freight/<table>/year=YYYY/month=MM/day=DD/<table>.parquet, one file per col
 run. This script concatenates each table's partition files into a single parquet before
 uploading, mirroring financial-data-pipeline's upload_huggingface.py pattern.
 
+Each table is then merged with the copy already on the Hub (see publish_merge.py), so
+rows a source has since dropped stay published instead of being deleted.
+
 Usage:
     python upload_huggingface.py [--repo-name freight-rail-data-pipeline] [--private]
+                                 [--no-merge]
 
 Requires HUGGINGFACE_TOKEN or HF_TOKEN env variable (in .env).
 """
@@ -22,9 +26,11 @@ from pathlib import Path
 
 import pandas as pd
 from dotenv import load_dotenv
-from huggingface_hub import HfApi, login
+from huggingface_hub import HfApi, hf_hub_download, login
+from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
 
 from freight_rail_pipeline.config import PipelineConfig
+from freight_rail_pipeline.publish_merge import merge_with_published
 
 load_dotenv(Path(__file__).parent / ".env")
 
@@ -143,10 +149,32 @@ def export_tables(output_dir: Path) -> list[tuple[str, int, int]]:
     return stats
 
 
+def merge_published(
+    stats: list[tuple[str, int, int]], repo_id: str, token: str
+) -> list[tuple[str, int, int]]:
+    """Add to each exported table the published rows it no longer has."""
+    merged = []
+    for name, count, size in stats:
+        out_path = EXPORT_DIR / f"{name}.parquet"
+        try:
+            published = hf_hub_download(
+                repo_id, f"{name}.parquet", repo_type="dataset", token=token
+            )
+        except (EntryNotFoundError, RepositoryNotFoundError):
+            print(f"  {name}: not published yet")
+            merged.append((name, count, size))
+            continue
+        kept, total = merge_with_published(out_path, Path(published), name)
+        print(f"  {name}: kept {kept:,} published rows the export no longer has")
+        merged.append((name, total, out_path.stat().st_size))
+    return merged
+
+
 def main(
     repo_name: str = "freight-rail-data-pipeline",
     private: bool = False,
     owner: str = "ZanderL1337",
+    merge: bool = True,
 ) -> None:
     token = os.environ.get("HUGGINGFACE_TOKEN") or os.environ.get("HF_TOKEN")
     if not token:
@@ -161,6 +189,11 @@ def main(
         print("No data collected yet -- nothing to upload.")
         return
 
+    repo_id = f"{owner}/{repo_name}"
+    if merge:
+        print(f"\nMerging with the published copy in {repo_id} ...")
+        stats = merge_published(stats, repo_id, token)
+
     total_rows = sum(s[1] for s in stats)
     total_size_mb = sum(s[2] for s in stats) / 1024 / 1024
 
@@ -171,7 +204,6 @@ def main(
     login(token=token)
     api = HfApi()
 
-    repo_id = f"{owner}/{repo_name}"
     print(f"\nCreating/updating repo: {repo_id} (private={private})")
     api.create_repo(repo_id, repo_type="dataset", private=private, exist_ok=True)
 
@@ -215,5 +247,15 @@ if __name__ == "__main__":
     parser.add_argument("--repo-name", default="freight-rail-data-pipeline", help="HF repo name")
     parser.add_argument("--owner", default="ZanderL1337", help="HF user/org that owns the dataset")
     parser.add_argument("--private", action="store_true", help="Make dataset private")
+    parser.add_argument(
+        "--no-merge",
+        action="store_true",
+        help="Publish only the local export, dropping published rows it no longer has",
+    )
     args = parser.parse_args()
-    main(repo_name=args.repo_name, private=args.private, owner=args.owner)
+    main(
+        repo_name=args.repo_name,
+        private=args.private,
+        owner=args.owner,
+        merge=not args.no_merge,
+    )
