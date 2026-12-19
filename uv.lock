@@ -593,10 +593,13 @@ hf = [
     { name = "huggingface-hub" },
 ]
 test = [
+    { name = "duckdb" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "responses" },
+    { name = "xgboost", version = "3.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "xgboost", version = "3.4.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.metadata]
@@ -604,6 +607,7 @@ requires-dist = [
     { name = "black", marker = "extra == 'dev'", specifier = ">=24.0" },
     { name = "click", specifier = ">=8.1" },
     { name = "duckdb", marker = "extra == 'analysis'", specifier = ">=1.0" },
+    { name = "duckdb", marker = "extra == 'test'", specifier = ">=1.0" },
     { name = "httpx", specifier = ">=0.26" },
     { name = "huggingface-hub", marker = "extra == 'hf'", specifier = ">=0.35" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.7" },
@@ -632,6 +636,7 @@ requires-dist = [
     { name = "streamlit", specifier = ">=1.28" },
     { name = "tenacity", specifier = ">=8.2" },
     { name = "xgboost", marker = "extra == 'analysis'", specifier = ">=2.0" },
+    { name = "xgboost", marker = "extra == 'test'", specifier = ">=2.0" },
 ]
 
 [[package]]
